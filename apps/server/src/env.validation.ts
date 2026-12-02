@@ -1,6 +1,9 @@
 import { z } from './lib/zod';
 import { normalizeLiteLlmUrl } from './modules/llm/llm.config';
 
+const DEVELOPMENT_AUTH_SECRET =
+  'example-only-secret-do-not-use-in-production-32';
+
 export const envValidationSchema = z
   .object({
     NODE_ENV: z
@@ -11,10 +14,7 @@ export const envValidationSchema = z
 
     MONGODB_URI: z.string().min(1),
 
-    BETTER_AUTH_SECRET: z
-      .string()
-      .min(1)
-      .default('example-only-secret-do-not-use-in-production-32'),
+    BETTER_AUTH_SECRET: z.string().min(1).default(DEVELOPMENT_AUTH_SECRET),
     BETTER_AUTH_URL: z.url().default('http://localhost:3000'),
     GITHUB_CLIENT_ID: z.string().default(''),
     GITHUB_CLIENT_SECRET: z.string().default(''),
@@ -53,6 +53,19 @@ export const envValidationSchema = z
     LOG_DIR: z.string().default('./logs'),
   })
   .superRefine((env, ctx) => {
+    // Keep local setup convenient, but never deploy the public development key.
+    const secret = env.BETTER_AUTH_SECRET.trim();
+    if (
+      env.NODE_ENV === 'production' &&
+      (secret.length < 32 || secret === DEVELOPMENT_AUTH_SECRET)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['BETTER_AUTH_SECRET'],
+        message:
+          'Production requires a private BETTER_AUTH_SECRET of at least 32 non-padding characters; the example secret is not allowed',
+      });
+    }
     const keys = [
       'LITELLM_BASE_URL',
       'LITELLM_TEAM_KEY',

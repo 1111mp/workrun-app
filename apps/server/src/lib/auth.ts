@@ -26,9 +26,7 @@ export function createAuth(
     emailAndPassword: {
       enabled: true,
     },
-    secret:
-      configService.get<string>('BETTER_AUTH_SECRET') ??
-      'example-only-secret-do-not-use-in-production-32',
+    secret: configService.getOrThrow<string>('BETTER_AUTH_SECRET'),
     socialProviders: {
       github: {
         clientId: configService.get<string>('GITHUB_CLIENT_ID')!,
